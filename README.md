@@ -58,6 +58,135 @@ rag-implementation-with-own-data/
 
 ---
 
+## RAG Architecture
+
+The project follows a standard Retrieval-Augmented Generation architecture where user documents are converted into embeddings, stored in Chroma, retrieved using similarity search, and passed as context to a generation model.
+
+### High-Level RAG Flow
+
+```mermaid
+flowchart LR
+    A["Text / PDF Documents"] --> B["Document Loader"]
+    B --> C["Text Chunking"]
+    C --> D["Gemini Embeddings"]
+    D --> E["Chroma Vector Database"]
+
+    Q["User Question"] --> R["Query Embedding"]
+    R --> E
+    E --> S["Similarity Search"]
+    S --> T["Relevant Context"]
+    T --> U["RAG Prompt"]
+    U --> V["LLM"]
+    V --> W["Generated Answer"]
+
+    style A fill:#f9f,stroke:#333,stroke-width:1px
+    style B fill:#bbf,stroke:#333,stroke-width:1px
+    style C fill:#c7d2fe,stroke:#333,stroke-width:1px
+    style D fill:#fff7ed,stroke:#333,stroke-width:1px
+    style E fill:#dfd,stroke:#333,stroke-width:1px
+    style Q fill:#dbeafe,stroke:#333,stroke-width:1px
+    style S fill:#fde68a,stroke:#333,stroke-width:1px
+    style T fill:#ffedd5,stroke:#333,stroke-width:1px
+    style U fill:#e0e7ff,stroke:#333,stroke-width:1px
+    style V fill:#ecfdf5,stroke:#333,stroke-width:1px
+    style W fill:#dcfce7,stroke:#333,stroke-width:1px
+```
+
+### Local Docker Model Architecture
+
+```mermaid
+flowchart TD
+    subgraph Ingestion["Document Ingestion"]
+        Text["Text Files"]
+        PDF["PDF Documents"]
+        Loader["LangChain Document Loaders"]
+        Chunker["Recursive Character Text Splitter"]
+        Embed["Gemini Embeddings"]
+    end
+
+    subgraph Storage["Local Vector Storage"]
+        Chroma["Chroma Vector Database"]
+    end
+
+    subgraph Retrieval["Retrieval Pipeline"]
+        Question["User Question"]
+        QueryEmbed["Query Embedding"]
+        Search["Similarity Search"]
+        Context["Retrieved Context"]
+    end
+
+    subgraph Generation["Generation Layer"]
+        Prompt["RAG Prompt"]
+        Docker["Docker Model Runner"]
+        Model["Qwen3 0.6B Local Model"]
+        Answer["Generated Answer"]
+    end
+
+    Text --> Loader
+    PDF --> Loader
+    Loader --> Chunker
+    Chunker --> Embed
+    Embed --> Chroma
+
+    Question --> QueryEmbed
+    QueryEmbed --> Search
+    Chroma --> Search
+    Search --> Context
+    Context --> Prompt
+    Question --> Prompt
+    Prompt --> Docker
+    Docker --> Model
+    Model --> Answer
+
+    style Loader fill:#bbf
+    style Chunker fill:#c7d2fe
+    style Embed fill:#fff7ed
+    style Chroma fill:#dfd
+    style Search fill:#fde68a
+    style Context fill:#ffedd5
+    style Prompt fill:#e0e7ff
+    style Docker fill:#dbeafe
+    style Model fill:#ecfdf5
+    style Answer fill:#dcfce7
+```
+
+### Notebook Learning Flow
+
+```mermaid
+flowchart TD
+    N1["1. RAG With Own Text"] --> N2["2. RAG With PDF"]
+    N2 --> N3["3. Similarity Search VectorDB"]
+    N3 --> N4["4. Docker Model Runner"]
+    N4 --> APP["Streamlit Web App"]
+
+    N1 --> VDB["Persistent Chroma Database"]
+    N2 --> VDB
+    N3 --> VDB
+    N4 --> VDB
+
+    VDB --> APP
+
+    style N1 fill:#bbf
+    style N2 fill:#c7d2fe
+    style N3 fill:#fff7ed
+    style N4 fill:#dbeafe
+    style VDB fill:#dfd
+    style APP fill:#dcfce7
+```
+
+### Architecture Notes
+
+- **Document ingestion:** Text and PDF files are loaded through LangChain document loaders.
+- **Chunking:** Documents are split into smaller retrieval-friendly chunks.
+- **Embeddings:** Gemini Embeddings convert document chunks and user queries into vectors.
+- **Vector storage:** Chroma persists the embeddings locally in `chroma_db/`.
+- **Retrieval:** Similarity search identifies the most relevant chunks for a question.
+- **Prompt construction:** Retrieved context and the user's question are combined into the RAG prompt.
+- **Generation:** The current local workflow sends the prompt to Docker Model Runner using an OpenAI-compatible endpoint.
+- **Web application:** The project also exposes the workflow through a Streamlit application.
+
+---
+
 ## End-to-End Workflow (What We Did)
 
 Follow the notebooks in order:
@@ -218,8 +347,3 @@ This project shows how to:
 <img width="1920" height="2160" alt="image" src="https://github.com/user-attachments/assets/07b249c9-38e5-43c5-8b6f-28ef7916de9b" />
 
 <img width="1920" height="2160" alt="image" src="https://github.com/user-attachments/assets/46d86e5e-7503-476b-addb-b4224a7600d2" />
-
-
-
-
-
